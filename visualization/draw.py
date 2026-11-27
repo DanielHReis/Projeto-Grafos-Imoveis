@@ -227,3 +227,69 @@ def desenhar_kd(
     eixo.set_xlim(-1, len(posicoes) * HORIZONTAL)
     eixo.set_ylim(-altura + 0.6, 1.1)
     _salvar(figura, caminho)
+
+
+def desenhar_kd_espaco(
+    arvore,
+    caminho: str | Path,
+    titulo: str = "Árvore k-D 2D (lat/lon)",
+    consulta: tuple[float, float] | None = None,
+) -> None:
+    """Versão anterior: pontos no espaço e planos de divisão lat/lon.
+
+    Mantida como material de apoio para explicar geometricamente a k-D.
+    A figura usada como grafo é a de ``desenhar_kd``.
+    """
+    figura, eixo = plt.subplots(figsize=(9, 7))
+    imoveis = arvore.imoveis()
+    if not imoveis:
+        eixo.set_title("Árvore k-D vazia")
+        eixo.axis("off")
+        _salvar(figura, caminho)
+        return
+
+    latitudes = [item.latitude for item in imoveis]
+    longitudes = [item.longitude for item in imoveis]
+    margem_lat = max((max(latitudes) - min(latitudes)) * 0.08, 0.005)
+    margem_lon = max((max(longitudes) - min(longitudes)) * 0.08, 0.005)
+    xmin, xmax = min(longitudes) - margem_lon, max(longitudes) + margem_lon
+    ymin, ymax = min(latitudes) - margem_lat, max(latitudes) + margem_lat
+    cores = ["#2563eb", "#dc2626"]
+
+    def divisoes(no, x0, x1, y0, y1, profundidade=0) -> None:
+        if no is None:
+            return
+        cor = cores[profundidade % 2]
+        if no.eixo == 0:
+            y = no.ponto[0]
+            eixo.plot([x0, x1], [y, y], color=cor, linewidth=1.4, alpha=0.8)
+            divisoes(no.esquerda, x0, x1, y0, y, profundidade + 1)
+            divisoes(no.direita, x0, x1, y, y1, profundidade + 1)
+        else:
+            x = no.ponto[1]
+            eixo.plot([x, x], [y0, y1], color=cor, linewidth=1.4, alpha=0.8)
+            divisoes(no.esquerda, x0, x, y0, y1, profundidade + 1)
+            divisoes(no.direita, x, x1, y0, y1, profundidade + 1)
+
+    divisoes(arvore.raiz, xmin, xmax, ymin, ymax)
+    for item in imoveis:
+        eixo.scatter(item.longitude, item.latitude, s=45, color="#111827", zorder=5)
+        eixo.annotate(f"#{item.id}", (item.longitude, item.latitude),
+                      xytext=(4, 4), textcoords="offset points", fontsize=8, zorder=6)
+    if consulta is not None:
+        eixo.scatter([consulta[1]], [consulta[0]], s=180, marker="*",
+                     color="#f59e0b", edgecolor="black", zorder=7, label="consulta")
+
+    eixo.set_xlim(xmin, xmax)
+    eixo.set_ylim(ymin, ymax)
+    eixo.set_xlabel("longitude")
+    eixo.set_ylabel("latitude")
+    eixo.set_title(
+        f"{titulo} — {arvore.contar_nos()} nós, altura {arvore.altura()}\n"
+        "azul = divisão por latitude | vermelho = divisão por longitude",
+        fontsize=12,
+    )
+    eixo.grid(alpha=0.2)
+    if consulta is not None:
+        eixo.legend(loc="best")
+    _salvar(figura, caminho)

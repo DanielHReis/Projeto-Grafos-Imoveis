@@ -39,7 +39,10 @@ python3 main.py
 # 3. Demonstração completa, com logs reais e figuras em output/
 python3 main.py --demo
 
-# 4. Testes automatizados de invariantes e das operações
+# 4. Gera as DUAS fotos da k-D (grafo de nós + visão espacial lat/lon)
+python3 main.py --fotos
+
+# 5. Testes automatizados de invariantes e das operações
 python3 main.py --testes
 ```
 
@@ -55,7 +58,7 @@ trees/two_three_four.py    2-3-4 (split, empréstimo, fusão)
 trees/kdtree.py            k-D 2D (eixos alternados, haversine)
 visualization/draw.py      plotagem própria com matplotlib
 main.py                    integração + CLI + demonstração
-tests/test_trees.py        14 testes de invariantes/operações
+tests/test_trees.py        15 testes de invariantes/operações
 output/                    figuras geradas (geradas por --demo)
 ```
 
@@ -150,9 +153,11 @@ a chave 220k é então removida e a altura da árvore cai.
 
 Cada nó guarda um ponto 2D e um **eixo**: latitude no nível 0, longitude no
 nível 1, latitude no nível 2 etc. O eixo alterna, dividindo o espaço em
-faixas horizontais e verticais. A árvore é apresentada como **grafo de nós e
-arestas** (`output/03_kd_grafo.png`): círculo azul = nó que decide por latitude,
-laranja = nó que decide por longitude; as linhas são as relações pai→filho.
+faixas horizontais e verticais. Existem **duas fotos** da k-D:
+`output/03_kd_grafo.png` mostra o **grafo de nós e arestas** (círculo azul = nó
+que decide por latitude, laranja = longitude; linhas = relações pai→filho) e
+`output/03_kd_espaco.png` mostra a **visão espacial** com os pontos e os planos
+de divisão. Ambas são geradas por `python3 main.py --fotos`.
 
 * **Construção balanceada:** ordena os pontos pelo eixo do nível, escolhe a
   mediana como nó e repete recursivamente para esquerda/direita — altura
@@ -213,6 +218,7 @@ laranja = nó que decide por longitude; as linhas são as relações pai→filho
 | `output/01_rubro_negra_insercao.png` | RB após as inserções, nós vermelhos e pretos |
 | `output/02_234_insercao.png` | 2-3-4 com nós de 1 a 3 chaves |
 | `output/03_kd_grafo.png` | k-D como grafo: nós coloridos por eixo e arestas pai→filho |
+| `output/03_kd_espaco.png` | visão espacial antiga da k-D: pontos e planos de divisão lat/lon (gerada por `--fotos`) |
 | `output/04_kd_vizinho.png` | mesmo grafo com o vizinho da consulta em destaque dourado |
 | `output/05_rubro_negra_pos_exclusao.png` | RB rebalanceada |
 | `output/06_234_pos_exclusao.png` | 2-3-4 após exclusões |

@@ -4,6 +4,7 @@ Execução:
     python main.py            -> menu interativo
     python main.py --demo     -> demonstração completa com figuras em output/
     python main.py --testes   -> roda os testes de invariantes
+    python main.py --fotos    -> gera as duas fotos da k-D (grafo e espaço)
 """
 
 from __future__ import annotations
@@ -16,7 +17,12 @@ from models import Imovel
 from trees.kdtree import ArvoreKD
 from trees.rbtree import ArvoreRubroNegra
 from trees.two_three_four import Arvore234
-from visualization.draw import desenhar_234, desenhar_kd, desenhar_rb
+from visualization.draw import (
+    desenhar_234,
+    desenhar_kd,
+    desenhar_kd_espaco,
+    desenhar_rb,
+)
 
 
 class Catalogo:
@@ -162,6 +168,21 @@ def demonstracao_completa(diretorio: str = "output") -> None:
     print("\nFiguras geradas em output/. Demonstração concluída.")
 
 
+# --------------------------------------------------------------- fotos da k-D
+def gerar_fotos_kd(diretorio: str = "output") -> None:
+    """Gera as duas visões da k-D: grafo de nós e espaço lat/lon."""
+    pasta = Path(diretorio)
+    pasta.mkdir(parents=True, exist_ok=True)
+    arvore = Catalogo().kd
+    desenhar_kd(arvore, pasta / "03_kd_grafo.png",
+                "Árvore k-D — grafo de nós e arestas")
+    desenhar_kd_espaco(arvore, pasta / "03_kd_espaco.png",
+                       "Árvore k-D — visão espacial (lat/lon)")
+    print("Duas fotos geradas:")
+    print("  output/03_kd_grafo.png  (grafo de nós e arestas)")
+    print("  output/03_kd_espaco.png (pontos e planos de divisão lat/lon)")
+
+
 # ------------------------------------------------------------------------------- CLI
 def _ler_inteiro(mensagem: str) -> int:
     while True:
@@ -192,6 +213,7 @@ def menu_interativo() -> None:
             "6. Mostrar estado e invariantes\n"
             "7. Gerar figuras em output/\n"
             "8. Executar demonstração completa\n"
+            "9. Gerar as duas fotos da k-D (grafo e espaço)\n"
             "0. Sair"
         )
         opcao = input("\nOpção: ").strip()
@@ -244,6 +266,8 @@ def menu_interativo() -> None:
             print("  Figuras salvas em output/.")
         elif opcao == "8":
             demonstracao_completa()
+        elif opcao == "9":
+            gerar_fotos_kd()
         else:
             print("  Opção inválida.")
 
@@ -251,6 +275,8 @@ def menu_interativo() -> None:
 if __name__ == "__main__":
     if "--demo" in sys.argv:
         demonstracao_completa()
+    elif "--fotos" in sys.argv:
+        gerar_fotos_kd()
     elif "--testes" in sys.argv:
         import unittest
 
