@@ -152,62 +152,78 @@ def desenhar_234(arvore, caminho: str | Path, titulo: str = "Árvore 2-3-4") -> 
 def desenhar_kd(
     arvore,
     caminho: str | Path,
-    titulo: str = "Árvore k-D 2D (lat/lon)",
-    consulta: tuple[float, float] | None = None,
+    titulo: str = "Árvore k-D (grafo de nós)",
+    destaque_id: int | None = None,
 ) -> None:
-    """Plota os pontos e os retângulos/planos de divisão da k-D."""
-    figura, eixo = plt.subplots(figsize=(9, 7))
-    imoveis = arvore.imoveis()
-    if not imoveis:
-        eixo.set_title("Árvore k-D vazia")
+    """Desenha a k-D como grafo: círculos = nós, linhas = arestas pai→filho.
+
+    A posição horizontal vem da ordem em-ordem pela chave (latitude, longitude);
+    a vertical vem da profundidade. A cor do nó mostra o eixo de decisão:
+    azul = latitude, laranja = longitude. Um contorno dourado destaca o vizinho
+    encontrado na consulta, quando informado.
+    """
+    if arvore.raiz is None:
+        figura, eixo = plt.subplots(figsize=(8, 4))
+        eixo.set_title(f"{titulo} — árvore vazia")
         eixo.axis("off")
         _salvar(figura, caminho)
         return
 
-    latitudes = [item.latitude for item in imoveis]
-    longitudes = [item.longitude for item in imoveis]
-    margem_lat = max((max(latitudes) - min(latitudes)) * 0.08, 0.005)
-    margem_lon = max((max(longitudes) - min(longitudes)) * 0.08, 0.005)
-    xmin, xmax = min(longitudes) - margem_lon, max(longitudes) + margem_lon
-    ymin, ymax = min(latitudes) - margem_lat, max(latitudes) + margem_lat
+    VERTICAL = 1.4
+    HORIZONTAL = 1.15
+    posicoes: dict = {}
 
-    cores = ["#2563eb", "#dc2626"]
-
-    def divisoes(no, x0, x1, y0, y1, profundidade=0) -> None:
+    def layout(no, profundidade: int) -> None:
         if no is None:
             return
-        cor = cores[profundidade % 2]
-        if no.eixo == 0:
-            y = no.ponto[0]
-            eixo.plot([x0, x1], [y, y], color=cor, linewidth=1.4, alpha=0.8)
-            divisoes(no.esquerda, x0, x1, y0, y, profundidade + 1)
-            divisoes(no.direita, x0, x1, y, y1, profundidade + 1)
-        else:
-            x = no.ponto[1]
-            eixo.plot([x, x], [y0, y1], color=cor, linewidth=1.4, alpha=0.8)
-            divisoes(no.esquerda, x0, x, y0, y1, profundidade + 1)
-            divisoes(no.direita, x, x1, y0, y1, profundidade + 1)
+        layout(no.esquerda, profundidade + 1)
+        posicoes[no] = (float(len(posicoes) * HORIZONTAL),
+                        float(-profundidade * VERTICAL))
+        layout(no.direita, profundidade + 1)
 
-    divisoes(arvore.raiz, xmin, xmax, ymin, ymax)
-    for item in imoveis:
-        eixo.scatter(item.longitude, item.latitude, s=45, color="#111827", zorder=5)
-        eixo.annotate(f"#{item.id}", (item.longitude, item.latitude),
-                      xytext=(4, 4), textcoords="offset points", fontsize=8, zorder=6)
-    if consulta is not None:
-        eixo.scatter([consulta[1]], [consulta[0]], s=180, marker="*",
-                     color="#f59e0b", edgecolor="black", zorder=7,
-                     label="consulta")
+    layout(arvore.raiz, 0)
 
-    eixo.set_xlim(xmin, xmax)
-    eixo.set_ylim(ymin, ymax)
-    eixo.set_xlabel("longitude")
-    eixo.set_ylabel("latitude")
+    largura = max(12, len(posicoes) * HORIZONTAL)
+    altura = max(6, arvore.altura() * VERTICAL + 1.5)
+    figura, eixo = plt.subplots(figsize=(largura, altura))
+
+    def arestas(no) -> None:
+        if no is None:
+            return
+        x, y = posicoes[no]
+        for filho in (no.esquerda, no.direita):
+            if filho is not None:
+                fx, fy = posicoes[filho]
+                eixo.plot([x, fx], [y, fy], color="#555555",
+                          linewidth=1.3, zorder=1)
+                arestas(filho)
+
+    arestas(arvore.raiz)
+
+    for no, (x, y) in posicoes.items():
+        eh_latitude = no.eixo == 0
+        cor = "#2563eb" if eh_latitude else "#ea580c"
+        ids = [no.imovel.id] + [item.id for item in no.duplicatas]
+        destacado = destaque_id is not None and destaque_id in ids
+        contorno = "#f59e0b" if destacado else "black"
+        espessura = 3.2 if destacado else 1.2
+        eixo.add_patch(
+            Circle((x, y), 0.42, facecolor=cor, edgecolor=contorno,
+                   linewidth=espessura, zorder=2)
+        )
+        rotulo = f"#{no.imovel.id}\n{'lat' if eh_latitude else 'lon'}"
+        if no.duplicatas:
+            rotulo += "\n+" + ", ".join(f"#{item.id}" for item in no.duplicatas)
+        eixo.text(x, y, rotulo, color="white", ha="center", va="center",
+                  fontsize=7.5, fontweight="bold", zorder=3)
+
     eixo.set_title(
         f"{titulo} — {arvore.contar_nos()} nós, altura {arvore.altura()}\n"
-        "azul = divisão por latitude | vermelho = divisão por longitude",
+        "azul = decide por latitude | laranja = decide por longitude"
+        + (" | dourado = vizinho da consulta" if destaque_id is not None else ""),
         fontsize=12,
     )
-    eixo.grid(alpha=0.2)
-    if consulta is not None:
-        eixo.legend(loc="best")
+    eixo.axis("off")
+    eixo.set_xlim(-1, len(posicoes) * HORIZONTAL)
+    eixo.set_ylim(-altura + 0.6, 1.1)
     _salvar(figura, caminho)

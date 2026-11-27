@@ -150,7 +150,9 @@ a chave 220k é então removida e a altura da árvore cai.
 
 Cada nó guarda um ponto 2D e um **eixo**: latitude no nível 0, longitude no
 nível 1, latitude no nível 2 etc. O eixo alterna, dividindo o espaço em
-faixas horizontais e verticais (visível em `output/03_kd_espaco.png`).
+faixas horizontais e verticais. A árvore é apresentada como **grafo de nós e
+arestas** (`output/03_kd_grafo.png`): círculo azul = nó que decide por latitude,
+laranja = nó que decide por longitude; as linhas são as relações pai→filho.
 
 * **Construção balanceada:** ordena os pontos pelo eixo do nível, escolhe a
   mediana como nó e repete recursivamente para esquerda/direita — altura
@@ -164,6 +166,8 @@ faixas horizontais e verticais (visível em `output/03_kd_espaco.png`).
 * **Exclusão:** coleta os pontos da subárvore e reconstrói pela mediana.
   Diferente de RB/2-3-4, a k-D ingênua não se rebalanceia sozinha após
   inserções; a reconstrução periódica ou por mediana resolve isso.
+  A operação existe e é testada, mas **na demonstração a k-D não é excluída**:
+  ela permanece completa para o grafo final.
 * Pior caso O(n); caso médio O(log n) para dados bem distribuídos.
 
 **Exemplo passo a passo (dataset do projeto):**
@@ -197,26 +201,27 @@ faixas horizontais e verticais (visível em `output/03_kd_espaco.png`).
 1. carrega os 25 imóveis e mostra as chaves de cada índice;
 2. mostra as primeiras inserções/correções da Rubro-Negra;
 3. mostra os *splits* da 2-3-4;
-4. mostra a divisão por eixos da k-D;
+4. mostra o grafo da k-D, com os eixos de decisão alternados;
 5. executa buscas: id 7, faixa de preço 300k–450k, vizinho e raio em `(-19.93, -43.93)`;
-6. exclui o imóvel #16 nas três árvores e a chave 350k da 2-3-4, mostrando
-   rotações/recolorimento, fusão/substituição por predecessor e reconstrução k-D;
+6. exclui o imóvel #16 **apenas da Rubro-Negra e da 2-3-4** e a chave 350k da
+   2-3-4, mostrando rotações/recolorimento e fusão/substituição por predecessor.
+   A k-D é preservada de propósito;
 7. valida todos os invariantes ao final e gera as figuras:
 
 | Figura | Conteúdo |
 |---|---|
 | `output/01_rubro_negra_insercao.png` | RB após as inserções, nós vermelhos e pretos |
 | `output/02_234_insercao.png` | 2-3-4 com nós de 1 a 3 chaves |
-| `output/03_kd_espaco.png` | planos de divisão lat/lon |
-| `output/04_kd_consulta.png` | ponto de consulta e vizinhos |
+| `output/03_kd_grafo.png` | k-D como grafo: nós coloridos por eixo e arestas pai→filho |
+| `output/04_kd_vizinho.png` | mesmo grafo com o vizinho da consulta em destaque dourado |
 | `output/05_rubro_negra_pos_exclusao.png` | RB rebalanceada |
 | `output/06_234_pos_exclusao.png` | 2-3-4 após exclusões |
-| `output/07_kd_pos_exclusao.png` | k-D após exclusões |
+| `output/07_kd_grafo_final.png` | k-D intacta ao final da demonstração |
 
 Saída final esperada (trecho):
 
 ```
-Imóveis cadastrados: 24
+Imóveis cadastrados: 25
 Rubro-Negra: 24 nós, altura 7
 2-3-4:       12 nós, altura 3
 k-D:         24 nós, altura 7
@@ -229,7 +234,7 @@ k-D:         24 nós, altura 7
 
 ## 6. Testes
 
-`python3 main.py --testes` roda 14 testes:
+`python3 main.py --testes` roda 15 testes:
 
 * Rubro-Negra: inserção/busca dos 25 ids, ordem em-ordem, invariantes após
   10 exclusões, upsert de id repetido;
@@ -238,8 +243,8 @@ k-D:         24 nós, altura 7
   remoção de um imóvel específico;
 * k-D: construção pela mediana, inserção com ponto repetido, vizinho e raio
   comparados com força bruta, exclusão com reconstrução;
-* catálogo integrado: upsert trocando preço/coordenada e exclusão do mesmo id
-  nas três árvores;
+* catálogo integrado: upsert trocando preço/coordenada, exclusão do mesmo id
+  nas três árvores e exclusão preservando a k-D intacta;
 * dataset com pelo menos 21 imóveis.
 
 ---

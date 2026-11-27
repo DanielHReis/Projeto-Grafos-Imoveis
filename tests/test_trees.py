@@ -37,6 +37,17 @@ class TestCatalogoIntegrado(unittest.TestCase):
         for problemas in catalogo.validar().values():
             self.assertEqual(problemas, [])
 
+    def test_exclusao_preservando_a_kd(self):
+        catalogo = Catalogo()
+        self.assertTrue(catalogo.excluir(16, incluir_kd=False))
+        self.assertIsNone(catalogo.rb.buscar(16))
+        self.assertEqual(catalogo.kd.contar_nos(), 24)
+        self.assertEqual(
+            {item.id for item in catalogo.kd.buscar(-19.9299, -43.9299)}, {16, 25}
+        )
+        for problemas in catalogo.validar().values():
+            self.assertEqual(problemas, [])
+
 
 class TestRubroNegro(unittest.TestCase):
     def test_insercao_busca_e_invariantes(self):

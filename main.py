@@ -59,14 +59,17 @@ class Catalogo:
         self._inserir(imovel)
         return True
 
-    def excluir(self, identificador: int) -> bool:
+    def excluir(self, identificador: int, incluir_kd: bool = True) -> bool:
+        """Exclui o id dos índices. ``incluir_kd=False`` preserva a k-D intacta."""
         imovel = self.imoveis.get(identificador)
         if imovel is None:
             return False
         self.rb.remover(identificador)
         self.arvore234.remover_imovel(imovel)
-        self.kd.remover(imovel)
-        del self.imoveis[identificador]
+        if incluir_kd:
+            self.kd.remover(imovel)
+        else:
+            self.imoveis[identificador] = imovel
         return True
 
     def validar(self) -> dict[str, list[str]]:
@@ -113,11 +116,11 @@ def demonstracao_completa(diretorio: str = "output") -> None:
     desenhar_234(catalogo.arvore234, pasta / "02_234_insercao.png")
     print("    Figura: output/02_234_insercao.png")
 
-    print("\n[4] k-D 2D — eixos alternados por nível (lat, lon, lat, lon...):")
+    print("\n[4] k-D — grafo de nós e arestas, com eixos alternados (lat, lon, lat...):")
     for linha in catalogo.kd.log[:10]:
         print("    •", linha)
-    desenhar_kd(catalogo.kd, pasta / "03_kd_espaco.png")
-    print("    Figura: output/03_kd_espaco.png")
+    desenhar_kd(catalogo.kd, pasta / "03_kd_grafo.png")
+    print("    Figura: output/03_kd_grafo.png")
 
     print("\n[5] BUSCAS:")
     alvo_id = 7
@@ -132,16 +135,17 @@ def demonstracao_completa(diretorio: str = "output") -> None:
     print(f"    k-D, vizinho de {consulta}: #{vizinho.id} a {distancia:.2f} km")
     raio = catalogo.kd.buscar_raio(*consulta, 0.8)
     print(f"    k-D, imóveis em até 0,8 km: {[item.id for item, _ in raio]}")
-    desenhar_kd(catalogo.kd, pasta / "04_kd_consulta.png", consulta=consulta)
-    print("    Figura: output/04_kd_consulta.png")
+    desenhar_kd(catalogo.kd, pasta / "04_kd_vizinho.png", destaque_id=vizinho.id)
+    print("    Figura: output/04_kd_vizinho.png")
 
-    print("\n[6] EXCLUSÃO COM BALANCEAMENTO — imóvel #16 (preço repetido e ponto repetido):")
+    print("\n[6] EXCLUSÃO COM BALANCEAMENTO — imóvel #16 (preço repetido):")
     for arvore in (catalogo.rb, catalogo.arvore234, catalogo.kd):
         arvore.limpar_log()
-    print("    excluindo #16 ...", catalogo.excluir(16))
+    print("    excluindo #16 da Rubro-Negra e da 2-3-4 ...",
+          catalogo.excluir(16, incluir_kd=False))
     print("    Rubro-Negra:", *catalogo.rb.log, sep="\n      ")
     print("    2-3-4:", *catalogo.arvore234.log, sep="\n      ")
-    print("    k-D:", *catalogo.kd.log, sep="\n      ")
+    print("    k-D: mantida intacta de propósito — a árvore k-D não sofre exclusão nesta demonstração.")
     catalogo.arvore234.limpar_log()
     print("    removendo a chave inteira 350000 da 2-3-4 ...", catalogo.arvore234.remover(350000))
     print("    2-3-4 (continuação):", *catalogo.arvore234.log, sep="\n      ")
@@ -153,8 +157,8 @@ def demonstracao_completa(diretorio: str = "output") -> None:
                 "Rubro-Negra após exclusões")
     desenhar_234(catalogo.arvore234, pasta / "06_234_pos_exclusao.png",
                  "2-3-4 após exclusões")
-    desenhar_kd(catalogo.kd, pasta / "07_kd_pos_exclusao.png",
-                "k-D após exclusões")
+    desenhar_kd(catalogo.kd, pasta / "07_kd_grafo_final.png",
+                "Árvore k-D — grafo final (sem exclusões)")
     print("\nFiguras geradas em output/. Demonstração concluída.")
 
 
