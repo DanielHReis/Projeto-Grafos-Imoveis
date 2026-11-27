@@ -55,7 +55,7 @@ trees/two_three_four.py    2-3-4 (split, empréstimo, fusão)
 trees/kdtree.py            k-D 2D (eixos alternados, haversine)
 visualization/draw.py      plotagem própria com matplotlib
 main.py                    integração + CLI + demonstração
-tests/test_trees.py        12 testes de invariantes/operações
+tests/test_trees.py        14 testes de invariantes/operações
 output/                    figuras geradas (geradas por --demo)
 ```
 
@@ -142,9 +142,9 @@ guarda os intervalos: menor que a 1ª, entre a 1ª e a 2ª, ..., maior que a úl
 **Exemplo real do log:** inserir preços 420k, 350k e 280k gera um nó folha
 `[280k | 350k | 420k]`; ele é dividido e `350k` sobe para a raiz. Inserir
 350k novamente apenas acrescenta um imóvel à lista de duplicatas da raiz.
-Ao excluir 220k (após 175k e 195k), o algoritmo faz
-`fusão: filho esquerdo + irmão direito + mediana 240000` e a folha resultante
-`[220k | 240k | 260k]` perde 220k, ficando `[240k | 260k]`.
+Ao excluir 220k em uma árvore que contém 220k, 280k, 350k e 420k (após
+remover 420k), ocorre `fusão: filho esquerdo + irmão direito + mediana 280000`;
+a chave 220k é então removida e a altura da árvore cai.
 
 ### 4.3 Árvore Binária k-D (`trees/kdtree.py`)
 

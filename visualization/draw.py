@@ -64,39 +64,72 @@ def desenhar_rb(arvore, caminho: str | Path, titulo: str = "Árvore Rubro-Negra"
 
 
 def desenhar_234(arvore, caminho: str | Path, titulo: str = "Árvore 2-3-4") -> None:
-    """Desenha cada nó como uma caixa com 1 a 3 chaves."""
-    figura, eixo = plt.subplots(figsize=(13, 7))
-    posicoes: dict = {}
-    contador_folhas = [0]
+    """Desenha cada nó como uma caixa com 1 a 3 chaves.
 
-    def layout(no, profundidade: int) -> None:
-        if no is None:
-            return
+    Layout bottom-up: a largura horizontal de cada nó é a soma das larguras dos
+    filhos (ou a largura da própria caixa, o que for maior). Assim as caixas
+    nunca se sobrepõem, mesmo com nós de 3 chaves.
+    """
+    if arvore.raiz is None:
+        figura, eixo = plt.subplots(figsize=(8, 4))
+        eixo.set_title(f"{titulo} — árvore vazia")
+        eixo.axis("off")
+        _salvar(figura, caminho)
+        return
+
+    VERTICAL = 1.5
+
+    def largura_caixa(no) -> float:
+        return 0.85 * len(no.chaves) + 0.5
+
+    # 1) larguras bottom-up
+    larguras: dict = {}
+
+    def calc_largura(no) -> float:
         if no.folha:
-            x = float(contador_folhas[0])
-            contador_folhas[0] += 1
-        else:
-            for filho in no.filhos:
-                layout(filho, profundidade + 1)
-            xs = [posicoes[filho][0] for filho in no.filhos]
-            x = (min(xs) + max(xs)) / 2
-        posicoes[no] = (x, float(-profundidade))
+            larguras[no] = largura_caixa(no)
+            return larguras[no]
+        total = sum(calc_largura(f) for f in no.filhos)
+        larguras[no] = max(total, largura_caixa(no))
+        return larguras[no]
 
-    layout(arvore.raiz, 0)
+    calc_largura(arvore.raiz)
+
+    # 2) posições top-down
+    posicoes: dict = {}
+
+    def posicionar(no, esquerda: float, profundidade: int) -> None:
+        if no.folha:
+            x = esquerda + larguras[no] / 2
+        else:
+            total_filhos = sum(larguras[f] for f in no.filhos)
+            x = esquerda + total_filhos / 2
+        posicoes[no] = (x, float(-profundidade * VERTICAL))
+        if not no.folha:
+            cursor = esquerda
+            for filho in no.filhos:
+                posicionar(filho, cursor, profundidade + 1)
+                cursor += larguras[filho]
+
+    posicionar(arvore.raiz, 0.0, 0)
+
+    largura_total = larguras[arvore.raiz]
+    altura_total = arvore.altura() * VERTICAL + 1.2
+    figura, eixo = plt.subplots(figsize=(max(10, largura_total * 0.9), max(6, altura_total)))
 
     def arestas(no) -> None:
-        if no is None:
+        if no is None or no.folha:
             return
         x, y = posicoes[no]
         for filho in no.filhos:
             fx, fy = posicoes[filho]
-            eixo.plot([x, fx], [y - 0.3, fy + 0.3], color="#555555",
+            eixo.plot([x, fx], [y - 0.32, fy + 0.32], color="#555555",
                       linewidth=1.2, zorder=1)
             arestas(filho)
 
     arestas(arvore.raiz)
     for no, (x, y) in posicoes.items():
-        largura = 0.75 * len(no.chaves) + 0.35
+        largura = largura_caixa(no)
         eixo.add_patch(
             Rectangle((x - largura / 2, y - 0.32), largura, 0.64,
                       facecolor="#dbeafe", edgecolor="#1e3a8a", linewidth=1.5, zorder=2)
@@ -111,6 +144,8 @@ def desenhar_234(arvore, caminho: str | Path, titulo: str = "Árvore 2-3-4") -> 
         fontsize=12,
     )
     eixo.axis("off")
+    eixo.set_xlim(-0.5, largura_total + 0.5)
+    eixo.set_ylim(-altura_total, 0.8)
     _salvar(figura, caminho)
 
 
